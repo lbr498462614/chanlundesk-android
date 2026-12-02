@@ -26,7 +26,9 @@ android.permissions = INTERNET,ACCESS_NETWORK_STATE,WRITE_EXTERNAL_STORAGE,READ_
 android.screen_orientation = unspecified
 
 # Python / Kivy 版本（p4a 对 3.10 支持最稳定）
-requirements = python3==3.10.13,kivy==2.3.1,sdl2_ttf,openssl,cython==0.29.37
+# 注意：hostpython3 必须与 python3 版本完全一致，否则 p4a 直接报版本冲突。
+# cython 是构建期工具，在 workflow 里 pip 安装即可，不放进 requirements。
+requirements = hostpython3==3.10.13,python3==3.10.13,kivy==2.3.1,sdl2_ttf,openssl
 
 # 构建选项（经大量验证的稳定组合：API34 + NDK25c + minapi21/Android5.0+）
 p4a.branch = develop
