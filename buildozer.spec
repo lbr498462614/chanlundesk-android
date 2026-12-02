@@ -32,8 +32,10 @@ android.screen_orientation = unspecified
 # 因 glob(...)[0] 找不到 clang 库而 IndexError；2.2.1 不依赖 thorvg，稳定可编译。
 requirements = hostpython3==3.10.13,python3==3.10.13,kivy==2.2.1,sdl2_ttf,openssl
 
-# 构建选项（经大量验证的稳定组合：API34 + NDK25c + minapi21/Android5.0+）
-p4a.branch = develop
+# 构建选项（稳定组合：API34 + NDK25c + minapi21/Android5.0+）
+# 锁定 p4a 到 v2024.01.21：develop 分支 2026-05 新加的 libthorvg recipe
+# 在 NDK25c 下 glob(clang_lib)[0] 会 IndexError，稳定 tag 无此依赖。
+p4a.branch = v2024.01.21
 android.api = 34
 android.minapi = 21
 android.ndk = 25c
