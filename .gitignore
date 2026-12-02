@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.so
+build/
+bin/
+.android-sdk/
+.gradle/
+.venv/
+venv/
+*.apk
+*.zip
+.DS_Store

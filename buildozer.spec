@@ -1,0 +1,54 @@
+[app]
+
+# 应用元信息
+title = ChanLunDesk Tablet
+package.name = chanlundesk
+package.domain = com.chanlunstudio
+source.dir = .
+source.include_exts = py,png,jpg,kv,atlas,json,csv,txt,md
+source.exclude_exts = spec
+source.include_patterns = chanlun/*.py
+
+# 主程序
+source.main = main.py
+
+# 版本
+version = 2.18.0
+
+# 方向：支持横屏 + 竖屏（平板自适应）
+orientation = all
+# Android 端不锁定方向，由 Kivy 的 Window.on_resize 动态切换布局
+
+# 权限：联网取真实行情 + 写外部存储
+android.permissions = INTERNET,ACCESS_NETWORK_STATE,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE
+
+# 屏幕方向特性
+android.screen_orientation = unspecified
+
+# Python / Kivy 版本（p4a 对 3.10 支持最稳定）
+requirements = python3==3.10.13,kivy==2.3.1,sdl2_ttf,openssl,cython==0.29.37
+
+# 构建选项（经大量验证的稳定组合：API34 + NDK25c + minapi21/Android5.0+）
+p4a.branch = develop
+android.api = 34
+android.minapi = 21
+android.ndk = 25c
+android.sdk = 34
+android.accept_sdk_license = True
+android.gradle_dependencies =
+android.enable_androidx = False
+
+# 日志与调试
+log_level = 2
+android.logcat_filters = *:S python:D
+
+# 图标/资源（可选，缺省用默认）
+icon.filename =
+
+# 全屏
+fullscreen = 0
+
+[buildozer]
+
+log_level = 2
+warn_on_root = 0
