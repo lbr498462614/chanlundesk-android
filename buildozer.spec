@@ -41,8 +41,10 @@ android.minapi = 21
 android.ndk = 25c
 android.sdk = 34
 android.accept_sdk_license = True
-android.gradle_dependencies =
-android.enable_androidx = False
+# gradle_dependencies 留空会让 p4a 生成 implementation ''，Gradle 报
+# "Supplied String module notation '' is invalid"，故不写此配置项。
+# API 34 需启用 AndroidX。
+android.enable_androidx = True
 
 # 日志与调试
 log_level = 2
