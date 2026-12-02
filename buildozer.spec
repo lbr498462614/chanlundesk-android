@@ -28,7 +28,9 @@ android.screen_orientation = unspecified
 # Python / Kivy 版本（p4a 对 3.10 支持最稳定）
 # 注意：hostpython3 必须与 python3 版本完全一致，否则 p4a 直接报版本冲突。
 # cython 是构建期工具，在 workflow 里 pip 安装即可，不放进 requirements。
-requirements = hostpython3==3.10.13,python3==3.10.13,kivy==2.3.1,sdl2_ttf,openssl
+# Kivy 2.3.x 依赖 libthorvg，p4a develop 分支的 libthorvg recipe 在 NDK25c 下
+# 因 glob(...)[0] 找不到 clang 库而 IndexError；2.2.1 不依赖 thorvg，稳定可编译。
+requirements = hostpython3==3.10.13,python3==3.10.13,kivy==2.2.1,sdl2_ttf,openssl
 
 # 构建选项（经大量验证的稳定组合：API34 + NDK25c + minapi21/Android5.0+）
 p4a.branch = develop
