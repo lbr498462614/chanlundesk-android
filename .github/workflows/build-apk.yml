@@ -43,9 +43,12 @@ jobs:
 
       - name: Build APK (debug, directly installable)
         run: |
+          echo "JAVA_HOME=$JAVA_HOME"
+          java -version
           yes | buildozer -v android debug
         env:
-          ANDROID_SDK_ROOT: ${{ github.workspace }}/.android-sdk
+          # Android Gradle Plugin 8.x 要求 Java 17，runner 默认 JAVA_HOME 指向 Java 11。
+          JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
 
       - name: Collect APK
         run: |
