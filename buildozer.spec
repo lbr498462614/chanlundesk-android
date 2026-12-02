@@ -5,7 +5,8 @@ title = ChanLunDesk Tablet
 package.name = chanlundesk
 package.domain = com.chanlunstudio
 source.dir = .
-source.include_exts = py,png,jpg,kv,atlas,json,csv,txt,md
+# 加入 ttf：中文字体 DroidSansFallback.ttf 必须随包打进 APK，否则界面全是方块乱码
+source.include_exts = py,png,jpg,kv,atlas,json,csv,txt,md,ttf,otf
 source.exclude_exts = spec
 source.include_patterns = chanlun/*.py
 

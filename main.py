@@ -40,6 +40,7 @@ os.makedirs(_root, exist_ok=True)
 
 from kivy.app import App
 from kivy.clock import Clock
+from kivy.core.text import LabelBase
 from kivy.core.window import Window
 from kivy.metrics import dp, sp
 from kivy.properties import StringProperty, ListProperty
@@ -56,6 +57,27 @@ from kivy.uix.togglebutton import ToggleButton
 
 from data_service import DataService
 from kline_widget import KLineWidget
+
+# ---- 中文字体：Kivy 默认 Roboto 不含中文字形，必须显式注册 ----
+# buildozer 会把 .ttf 打进 assets/private.tar，运行时解压到 __file__ 所在目录。
+def _register_cjk_font():
+    candidates = [
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "DroidSansFallback.ttf"),
+        os.path.join(os.getcwd(), "DroidSansFallback.ttf"),
+        "DroidSansFallback.ttf",
+    ]
+    font_path = next((p for p in candidates if os.path.exists(p)), None)
+    if font_path:
+        try:
+            # 覆盖 Kivy 内置默认字体名 Roboto / RobotoMono，使所有未指定
+            # font_name 的控件（Label/Button/TextInput/Spinner 等）都显示中文。
+            LabelBase.register(name="Roboto", fn_regular=font_path)
+            LabelBase.register(name="RobotoMono", fn_regular=font_path)
+        except Exception:
+            pass
+
+
+_register_cjk_font()
 
 # A股红涨绿跌
 CLR_UP = (0.86, 0.25, 0.29, 1)
