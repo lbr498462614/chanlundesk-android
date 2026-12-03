@@ -29,6 +29,7 @@ class DataService:
         self.watch_path = os.path.join(root_dir, "watchlist.json")
         self.portfolio_path = os.path.join(root_dir, "portfolio.json")
         self.settings_path = os.path.join(root_dir, "settings.json")
+        self.annotations_path = os.path.join(root_dir, "annotations.json")
         self._lock = threading.Lock()
 
     # ---------------- 通用 JSON 读写 ---------------- #
@@ -177,3 +178,38 @@ class DataService:
 
     def save_settings(self, d: dict) -> bool:
         return self._save(self.settings_path, d)
+
+    # ---------------- K线画线持久化（对齐 Windows annotations.json） ---------------- #
+    def annotations_load(self, key: str) -> list:
+        """按 code|level 桶读取画线；坏数据过滤为空，绝不让绘图崩溃。"""
+        d = self._load(self.annotations_path, {})
+        if not isinstance(d, dict):
+            return []
+        items = d.get("items", {})
+        v = items.get(key, []) if isinstance(items, dict) else []
+        if not isinstance(v, list):
+            return []
+        KINDS = ("trend", "hline", "vline", "rect", "text", "arrow")
+        return [a for a in v if isinstance(a, dict) and a.get("kind") in KINDS
+                and isinstance(a.get("d1"), str) and isinstance(a.get("p1"), (int, float))]
+
+    def annotations_save(self, key: str, items: list) -> bool:
+        """写入单个桶，其他标的/周期的画线不受影响。"""
+        d = self._load(self.annotations_path, {})
+        if not isinstance(d, dict):
+            d = {}
+        d.setdefault("version", 1)
+        bucket = d.setdefault("items", {})
+        if not isinstance(bucket, dict):
+            bucket = d["items"] = {}
+        bucket[key] = list(items or [])
+        return self._save(self.annotations_path, d)
+
+    def annotations_clear(self, key: str) -> bool:
+        d = self._load(self.annotations_path, {})
+        if not isinstance(d, dict):
+            return False
+        bucket = d.get("items", {})
+        if isinstance(bucket, dict):
+            bucket.pop(key, None)
+        return self._save(self.annotations_path, d)

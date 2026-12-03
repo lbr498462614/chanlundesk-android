@@ -57,6 +57,7 @@ from kivy.uix.togglebutton import ToggleButton
 
 from data_service import DataService
 from kline_widget import KLineWidget
+from drawmodel import annotation_key
 
 # ---- 中文字体：Kivy 默认 Roboto 不含中文字形，必须显式注册 ----
 # buildozer 会把 .ttf 打进 assets/private.tar，运行时解压到 __file__ 所在目录。
@@ -152,8 +153,10 @@ class AnalyzeScreen(BoxLayout):
         self.content = BoxLayout(orientation="horizontal", spacing=dp(8))
         self.add_widget(self.content)
 
-        # 左：K线图
+        # 左：K线图（含画线工具条）
         self.kline = KLineWidget(size_hint=(0.62, 1))
+        self.kline.canvas_view.on_status = self._on_kline_status
+        self.kline.canvas_view.on_hover = self._on_kline_hover
         self.content.add_widget(self.kline)
 
         # 右：结果摘要（可滚动）
@@ -177,6 +180,20 @@ class AnalyzeScreen(BoxLayout):
 
     def _on_period(self, spinner, text):
         pass  # 下次分析自动生效
+
+    def _on_kline_status(self, msg):
+        """K线交互提示（画线/视图操作），不覆盖取数状态太久。"""
+        self.status.text = msg
+        self.status.color = CLR_TEXT
+
+    def _on_kline_hover(self, bar):
+        """十字光标跟随：状态条显示该根 K 线的真实 OHLCV。"""
+        if bar is None:
+            return
+        self.status.text = ("%s 开%.2f 高%.2f 低%.2f 收%.2f 量%d（十字光标）" %
+                            (bar.date, bar.open, bar.high, bar.low, bar.close,
+                             int(getattr(bar, "volume", 0) or 0)))
+        self.status.color = CLR_TEXT
 
     def _set_summary_height(self, instance, size):
         instance.height = max(dp(200), size[1])
@@ -222,7 +239,9 @@ class AnalyzeScreen(BoxLayout):
         self.current_result = result
         self.current_code = code
         self.current_name = name or code
-        self.kline.set_result(result)
+        self.kline.set_result(result, level=period)
+        # 画线按「标的|周期」自动加载/保存，与 Windows 版分桶一致
+        self.kline.set_context(self.svc, annotation_key(code, period))
         self.status.text = ("%s %s · %s · %s~%s 共%d根真实K线" %
                             (self.current_name, code, PERIOD_LABEL.get(period, period),
                              meta.get("start", ""), meta.get("end", ""), meta.get("count", 0)))

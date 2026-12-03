@@ -13,8 +13,8 @@ source.include_patterns = chanlun/*.py
 # 主程序
 source.main = main.py
 
-# 版本
-version = 2.18.0
+# 版本（v2.19.0：K线视图/缩放平移/十字光标 + 画线工具对齐 Windows 版）
+version = 2.19.0
 
 # 方向：支持横屏 + 竖屏（平板自适应）
 orientation = all

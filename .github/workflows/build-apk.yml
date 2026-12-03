@@ -57,7 +57,7 @@ jobs:
           if [ -z "$APK" ]; then
             echo "ERROR: no APK produced"; exit 1
           fi
-          cp "$APK" artifacts/ChanLunDesk-v2.18.0-android.apk
+          cp "$APK" artifacts/ChanLunDesk-v2.19.0-android.apk
           ls -lh artifacts/
 
       - name: Upload artifact
@@ -70,18 +70,26 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.18.0-android
-          name: ChanLunDesk v2.18.0 · Android 平板版
+          tag_name: v2.19.0-android
+          name: ChanLunDesk v2.19.0 · Android 平板版
           body: |
-            ## 缠论分析软件 Android 平板版 v2.18.0
+            ## 缠论分析软件 Android 平板版 v2.19.0
 
-            由桌面版 v2.18.0 核心分析引擎（零第三方依赖）移植，Kivy 原生界面，
-            支持平板横屏 / 竖屏自动切换。
+            在 v2.18.0 基础上对齐 Windows 版 K 线能力：视图窗口缩放/平移、
+            十字光标、价格日期刻度、MA5/20/60，并新增 K 线画线工具。
 
             ### 安装
-            1. 下载 `ChanLunDesk-v2.18.0-android.apk` 拷贝到平板
+            1. 下载 `ChanLunDesk-v2.19.0-android.apk` 拷贝到平板
             2. 在平板上打开 APK，允许「安装未知来源应用」
             3. 安装后第一次打开需授予联网权限（用于拉取真实行情）
+
+            ### v2.19.0 K线增强
+            - 视图：双指捏合缩放、单指拖动平移、双击复位、全览/放大/缩小按钮
+            - 十字光标：按住跟随，右侧价格徽标 + 底部日期徽标 + OHLCV 状态提示
+            - 均线：MA5/MA20/MA60 + 中枢 + 笔 + 买卖点，红涨绿跌
+            - 画线：趋势线/水平线/垂直线/矩形/文字/箭头/擦除/选择 8 工具
+            - 编辑：点选标记后再次按住拖动可调整端点/整体位置，撤销/清空
+            - 持久化：按「标的|周期」分桶保存，切换不串线（annotations.json）
 
             ### 核心功能
             - 缠论分析：日/周/多分钟周期真实行情 + K线 + 笔/线段/中枢/买卖点
