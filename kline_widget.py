@@ -77,6 +77,7 @@ class KLineCanvas(Widget):
         self.on_annotations_change = None   # callback(list)
         self.on_hover = None                # callback(bar or None)
         self.on_status = None               # callback(str)
+        self._hover_enabled = False         # 仅十字光标移动时上报，避免重绘冲掉画线提示
         self.bind(size=self._redraw, pos=self._redraw)
 
     # ------------------------ 对外接口 ------------------------ #
@@ -503,7 +504,7 @@ class KLineCanvas(Widget):
                                        g["main_t"] - dp(18)), size=(bw, dp(17)))
                     self._draw_overlay_text(d[5:], max(g["x0"], min(cx - bw / 2, g["x1"] - bw)) + dp(3),
                                             g["main_t"] - dp(15), (1, 1, 1, 1))
-                    if self.on_hover:
+                    if self.on_hover and self._hover_enabled:
                         try:
                             self.on_hover(self.bars[i])
                         except Exception:
@@ -581,6 +582,7 @@ class KLineCanvas(Widget):
         if hit and self.selected and hit[0] == self.selected[0]:
             i, p = self._data_at(*self._clamp_draw_point(*touch.pos))
             self._edit = {"idx": hit[0], "part": hit[1], "anchor": (i, p), "moved": False}
+            self._hover_enabled = False
             return True
         # 否则记录视图拖动，双击检测
         self._drag = {"x": touch.pos[0], "y": touch.pos[1],
@@ -596,6 +598,7 @@ class KLineCanvas(Widget):
             return True
         self._last_tap = (now, touch.pos[0], touch.pos[1])
         self.cross = touch.pos
+        self._hover_enabled = True
         self._draw_overlay()
         return True
 
@@ -649,6 +652,11 @@ class KLineCanvas(Widget):
 
     def on_touch_up(self, touch):
         self._touches.pop(touch.uid, None)
+        if not self._touches:
+            self._hover_enabled = False
+            if self.draw_tool == "select":
+                self.cross = None
+                self._draw_overlay()
         if len(self._touches) < 2:
             self._pinch = None
         if self.draw_tool != "select" and self._draw_start:
