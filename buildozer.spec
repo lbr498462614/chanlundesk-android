@@ -13,8 +13,8 @@ source.include_patterns = chanlun/*.py
 # 主程序
 source.main = main.py
 
-# 版本（v2.19.0：K线视图/缩放平移/十字光标 + 画线工具对齐 Windows 版）
-version = 2.19.0
+# 版本（v2.20.0：修复 K线工具条 ScrollView bar_height 参数导致的启动闪退）
+version = 2.20.0
 
 # 方向：支持横屏 + 竖屏（平板自适应）
 orientation = all

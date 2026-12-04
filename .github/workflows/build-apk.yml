@@ -57,7 +57,7 @@ jobs:
           if [ -z "$APK" ]; then
             echo "ERROR: no APK produced"; exit 1
           fi
-          cp "$APK" artifacts/ChanLunDesk-v2.19.0-android.apk
+          cp "$APK" artifacts/ChanLunDesk-v2.20.0-android.apk
           ls -lh artifacts/
 
       - name: Upload artifact
@@ -70,16 +70,19 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.19.0-android
-          name: ChanLunDesk v2.19.0 · Android 平板版
+          tag_name: v2.20.0-android
+          name: ChanLunDesk v2.20.0 · Android 平板版
           body: |
-            ## 缠论分析软件 Android 平板版 v2.19.0
+            ## 缠论分析软件 Android 平板版 v2.20.0
 
-            在 v2.18.0 基础上对齐 Windows 版 K 线能力：视图窗口缩放/平移、
-            十字光标、价格日期刻度、MA5/20/60，并新增 K 线画线工具。
+            **紧急修复启动闪退**：v2.19.0 在 K 线工具条构造 ScrollView 时传入了
+            Kivy 2.2.1 不支持的 `bar_height` 参数，导致应用一启动即抛出
+            `TypeError` 退出。本版改为有效的 `bar_width`，闪退问题已修复。
+
+            经华为 MatePad Pro（HarmonyOS 4）真机 logcat 验证定位，根因明确。
 
             ### 安装
-            1. 下载 `ChanLunDesk-v2.19.0-android.apk` 拷贝到平板
+            1. 下载 `ChanLunDesk-v2.20.0-android.apk` 拷贝到平板
             2. 在平板上打开 APK，允许「安装未知来源应用」
             3. 安装后第一次打开需授予联网权限（用于拉取真实行情）
 

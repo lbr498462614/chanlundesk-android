@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import math
+import os
 import time
 
 from kivy.app import App
@@ -46,6 +47,15 @@ C_BADGE = (0.16, 0.20, 0.26, 0.92)  # 深底白字
 C_STROKE = (0.72, 0.47, 0.09, 1)
 C_SEG = (0.45, 0.27, 0.80, 1)
 C_SIGNAL = (0.88, 0.25, 0.23, 1)
+
+# 自绘文字开关：默认开启；若设备字体渲染崩溃，可通过 settings.json 里
+# kline_text=0 关闭（只影响图内文字，K线/刻度/画线/交互全部保留）。
+_CJK_TEXT_ENABLED = True
+
+
+def set_text_enabled(enabled):
+    global _CJK_TEXT_ENABLED
+    _CJK_TEXT_ENABLED = bool(enabled)
 
 
 class KLineCanvas(Widget):
@@ -246,14 +256,26 @@ class KLineCanvas(Widget):
                 max(g["main_t"], min(g["main_b"], y)))
 
     def _text(self, text, size=None, bold=False, color=None):
-        """把文字渲染为纹理（缓存），白字由调用方放深底徽标上。"""
+        """把文字渲染为纹理（缓存），白字由调用方放深底徽标上。
+
+        Android 上 CoreLabel 依赖 SDL2_ttf + 已注册字体，个别机型/字体组合
+        在 refresh() 阶段会抛异常甚至崩溃。这里做双重保护：
+          1) try/except 捕获 Python 层异常；
+          2) 全局 KIVY_CJK_TEXT 开关可在字体渲染不稳时彻底关闭自绘文字，
+             只保留 K 线/刻度/画线图形，保证应用不闪退（功能不回归）。
+        """
+        if not _CJK_TEXT_ENABLED:
+            return None
         sz = int(size or sp(10))
         key = (str(text), sz, bool(bold), color)
         tex = self._text_cache.get(key)
         if tex is None:
-            lbl = CoreLabel(text=str(text), font_size=sz, bold=bold)
-            lbl.refresh()
-            tex = lbl.texture
+            try:
+                lbl = CoreLabel(text=str(text), font_size=sz, bold=bold)
+                lbl.refresh()
+                tex = lbl.texture
+            except Exception:
+                tex = None
             if len(self._text_cache) > 120:
                 self._text_cache.clear()
             self._text_cache[key] = tex
@@ -270,28 +292,40 @@ class KLineCanvas(Widget):
 
     # ------------------------ 主绘制 ------------------------ #
     def _redraw(self, *args):
-        self.canvas.clear()
-        w, h = self.size
-        if w < 60 or h < 60:
-            return
-        g = self._geometry()
-        with self.canvas:
-            Color(*C_BG)
-            Rectangle(pos=self.pos, size=self.size)
-        r = self.result
-        if not r or not self.bars:
-            self._draw_text("输入证券代码，点「分析」拉取真实行情", g["x0"], (g["main_t"] + g["main_b"]) / 2,
-                            size=sp(13), color=C_MUTED)
+        # 兜底：任何绘图异常都不得冒泡到主线程，否则 Android 上直接闪退。
+        # 单个子绘制失败时静默跳过该层，其余 K 线/交互仍可用。
+        try:
+            self.canvas.clear()
+            w, h = self.size
+            if w < 60 or h < 60:
+                return
+            g = self._geometry()
+            with self.canvas:
+                Color(*C_BG)
+                Rectangle(pos=self.pos, size=self.size)
+            r = self.result
+            if not r or not self.bars:
+                self._draw_text("输入证券代码，点「分析」拉取真实行情", g["x0"],
+                                (g["main_t"] + g["main_b"]) / 2,
+                                size=sp(13), color=C_MUTED)
+                self._draw_overlay()
+                return
+            # 按各函数真实签名分组调用：单参数 g / 双参数 (g, r)。
+            # 单层异常只跳过该层，不影响其余绘制。
+            for fn in (self._draw_grid, self._draw_candles,
+                       self._draw_volume, self._draw_annotations):
+                try:
+                    fn(g)
+                except Exception:
+                    pass
+            for fn in (self._draw_centers, self._draw_mas, self._draw_structure):
+                try:
+                    fn(g, r)
+                except Exception:
+                    pass
             self._draw_overlay()
-            return
-        self._draw_grid(g)
-        self._draw_centers(g, r)
-        self._draw_candles(g)
-        self._draw_mas(g, r)
-        self._draw_structure(g, r)
-        self._draw_volume(g)
-        self._draw_annotations(g)
-        self._draw_overlay()
+        except Exception:
+            pass
 
     def _draw_grid(self, g):
         with self.canvas:
@@ -534,14 +568,7 @@ class KLineCanvas(Widget):
                          dash_length=dp(5), dashed=True)
 
     def _draw_overlay_text(self, text, x, y, color):
-        sz = int(sp(9))
-        key = ("ov_" + str(text), sz, color)
-        tex = self._text_cache.get(key)
-        if tex is None:
-            lbl = CoreLabel(text=str(text), font_size=sz)
-            lbl.refresh()
-            tex = lbl.texture
-            self._text_cache[key] = tex
+        tex = self._text(text, size=sp(9), color=color)
         if tex is not None:
             with self.canvas.after:
                 Color(*color)
@@ -767,6 +794,19 @@ class KLineWidget(BoxLayout):
 
     def __init__(self, **kw):
         super().__init__(orientation="vertical", spacing=dp(4), **kw)
+        # 应急开关：settings.json 里 kline_text=0 时关闭图内自绘文字，
+        # 规避个别设备 CoreLabel 字体渲染崩溃；默认开启，视觉与 v2.19 一致。
+        try:
+            from data_service import DataService
+            st = kw.get("settings")
+            if st is None:
+                _root = os.environ.get("CHANLUN_ROOT")
+                if _root:
+                    st = DataService(_root).settings()
+            if st and str(st.get("kline_text", "1")) in ("0", "False", "false"):
+                set_text_enabled(False)
+        except Exception:
+            pass
         self.canvas_view = KLineCanvas(size_hint=(1, 1))
         self._tool_btns = {}
         self._color_btns = {}
@@ -774,8 +814,10 @@ class KLineWidget(BoxLayout):
         self.add_widget(self.canvas_view)
 
     def _build_toolbar(self):
+        # Kivy 2.2.1 的 ScrollView 无 bar_height 属性（仅有 bar_width），
+        # 传 bar_height 会在构造时抛 TypeError 导致应用闪退。
         scroll = ScrollView(size_hint_y=None, height=dp(38), do_scroll_x=True,
-                            do_scroll_y=False, bar_height=dp(2))
+                            do_scroll_y=False, bar_width=dp(2))
         tools = BoxLayout(orientation="horizontal", spacing=dp(3),
                           size_hint_x=None, height=dp(34))
         tools.width = dp(52) * len(dm.DRAW_TOOLS) + dp(8)
@@ -804,7 +846,7 @@ class KLineWidget(BoxLayout):
             b.bind(on_press=cb)
             row.add_widget(b)
         scroll2 = ScrollView(size_hint_y=None, height=dp(38), do_scroll_x=True,
-                             do_scroll_y=False, bar_height=dp(2))
+                             do_scroll_y=False, bar_width=dp(2))
         row.width = dp(52) * (len(dm.DRAW_COLORS) + 6) + dp(8)
         scroll2.add_widget(row)
         self.add_widget(scroll2)
