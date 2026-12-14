@@ -1,0 +1,122 @@
+name: publish-apk
+
+# 只要 apk/ 目录里新增或替换了 .apk，就自动：
+#   1) 用 aapt/aapt2 读出 APK 内真实的 versionCode / versionName
+#   2) 计算 SHA-256 与大小
+#   3) 重写 apk/update.json
+#   4) 建一个 v<版本号> 的 Release 并挂上 APK
+# 也可到 Actions 页面手动 Run workflow（用最近修改的那个 APK）。
+
+on:
+  push:
+    paths:
+      - 'apk/*.apk'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pick newest apk
+        id: pick
+        run: |
+          set -e
+          APK=$(ls -t apk/*.apk | head -1)
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          echo "file=$(basename "$APK")" >> "$GITHUB_OUTPUT"
+          echo "selected: $APK"
+
+      - name: Read versionCode and versionName from apk
+        id: ver
+        run: |
+          set -e
+          TOOL=""
+          for base in "$ANDROID_HOME" "$ANDROID_SDK_ROOT" /usr/local/lib/android/sdk; do
+            [ -n "$base" ] || continue
+            for cand in aapt2 aapt; do
+              found=$(ls "$base"/build-tools/*/"$cand" 2>/dev/null | sort -V | tail -1 || true)
+              if [ -n "$found" ] && [ -x "$found" ]; then TOOL="$found"; break 2; fi
+            done
+          done
+          if [ -z "$TOOL" ]; then echo "未找到 aapt/aapt2"; exit 1; fi
+          echo "tool: $TOOL"
+          BADGING=$("$TOOL" dump badging "${{ steps.pick.outputs.apk }}" | head -1)
+          echo "badging: $BADGING"
+          VC=$(printf '%s' "$BADGING" | grep -o "versionCode='[0-9]*'" | cut -d"'" -f2)
+          VN=$(printf '%s' "$BADGING" | grep -o "versionName='[^']*'" | cut -d"'" -f2)
+          if [ -z "$VC" ] || [ -z "$VN" ]; then echo "解析版本失败"; exit 1; fi
+          echo "code=$VC" >> "$GITHUB_OUTPUT"
+          echo "name=$VN" >> "$GITHUB_OUTPUT"
+
+      - name: Compute digest
+        id: dig
+        run: |
+          set -e
+          S=$(sha256sum "${{ steps.pick.outputs.apk }}" | awk '{print $1}')
+          Z=$(stat -c%s "${{ steps.pick.outputs.apk }}")
+          echo "sha=$S" >> "$GITHUB_OUTPUT"
+          echo "size=$Z" >> "$GITHUB_OUTPUT"
+
+      - name: Write update.json
+        env:
+          VC: ${{ steps.ver.outputs.code }}
+          VN: ${{ steps.ver.outputs.name }}
+          APKFILE: ${{ steps.pick.outputs.file }}
+          SHA: ${{ steps.dig.outputs.sha }}
+          SIZE: ${{ steps.dig.outputs.size }}
+        run: |
+          python3 - <<'PY'
+          import json, os, io, datetime
+          tz = datetime.timezone(datetime.timedelta(hours=8))
+          man = {
+              "versionCode": int(os.environ["VC"]),
+              "versionName": os.environ["VN"],
+              "apk": os.environ["APKFILE"],
+              "sha256": os.environ["SHA"],
+              "size": int(os.environ["SIZE"]),
+              "package": "com.chanlun.pad",
+              "minSdk": 21,
+              "publishedAt": datetime.datetime.now(tz).replace(microsecond=0).isoformat(),
+              "changelog": "ChanLunPad v%s（由 GitHub Actions 自动发布）\n版本号与摘要均取自 APK 本身" % os.environ["VN"],
+          }
+          with io.open("apk/update.json", "w", encoding="utf-8", newline="\n") as f:
+              f.write(json.dumps(man, ensure_ascii=False, indent=2) + "\n")
+          print(json.dumps(man, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Commit manifest
+        run: |
+          set -e
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apk/update.json
+          if git diff --staged --quiet; then
+            echo "清单无变化，跳过提交"
+          else
+            git commit -m "chore(apk): manifest for v${{ steps.ver.outputs.name }} [skip ci]"
+            git push
+          fi
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.name }}
+          name: ChanLunPad v${{ steps.ver.outputs.name }}
+          body: |
+            ## ChanLunPad v${{ steps.ver.outputs.name }}
+
+            - versionCode: `${{ steps.ver.outputs.code }}`
+            - SHA-256: `${{ steps.dig.outputs.sha }}`
+            - size: `${{ steps.dig.outputs.size }}` bytes
+
+            安装包同时存放在仓库 `apk/` 目录，App 会通过 jsDelivr / raw 读取。
+          files: ${{ steps.pick.outputs.apk }}
+          fail_on_unmatched_files: true
