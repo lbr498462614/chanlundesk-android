@@ -6,6 +6,6 @@
   "size": 1807938,
   "package": "com.chanlun.pad",
   "minSdk": 21,
-  "publishedAt": "2026-12-14T14:39:00+08:00",
-  "changelog": "v1.0.5 更新\n· 更新源改为 GitHub 仓库：填 owner/repo 即可，自动读取 apk/update.json 与同目录 APK\n· 三通道自动切换（代理前缀 / jsDelivr / raw），检查更新时实测各通道耗时\n· 清单 apk 支持相对文件名，换 CDN 无需改清单\n· 下载失败自动换通道重试；404 明确提示「安装包未上传」\n· 校验不变：SHA-256 + 包名 + versionCode 三重校验，任一不符立即删除"
+  "publishedAt": "2026-12-14T14:58:53+08:00",
+  "changelog": "ChanLunPad v1.0.5（由 GitHub Actions 自动发布）\n版本号与摘要均取自 APK 本身"
 }
