@@ -1,11 +1,11 @@
 {
-  "versionCode": 6,
-  "versionName": "1.0.5",
-  "apk": "ChanLunPad-v1.0.5.apk",
-  "sha256": "c7b22d39e9e39011720e60b8c67d26a92eed836372e8165a8cdb68b1997cd4bf",
-  "size": 1807938,
+  "versionCode": 7,
+  "versionName": "1.0.6",
+  "apk": "ChanLunPad-v1.0.6.apk",
+  "sha256": "27ea22bf1853194792871b3a8073875ed14b9822bbf738b79b7d67200200eb95",
+  "size": 1820298,
   "package": "com.chanlun.pad",
   "minSdk": 21,
-  "publishedAt": "2026-12-14T14:58:53+08:00",
-  "changelog": "ChanLunPad v1.0.5（由 GitHub Actions 自动发布）\n版本号与摘要均取自 APK 本身"
+  "publishedAt": "2026-12-15T10:04:16+08:00",
+  "changelog": "ChanLunPad v1.0.6（由 GitHub Actions 自动发布）\n版本号与摘要均取自 APK 本身"
 }
